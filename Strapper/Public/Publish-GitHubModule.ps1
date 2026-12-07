@@ -10,6 +10,8 @@ function Publish-GitHubModule {
         The URI to the GitHub repo to publish to.
     .PARAMETER TempNugetPath
         The path to use to make a temporary NuGet repo.
+    .PARAMETER GprVersion
+        The exact version of the 'gpr' .NET tool to install if it is not already installed.
     .EXAMPLE
         Publish-GitHubModule `
             -Path 'C:\users\user\Modules\MyModule\MyModule.psd1' `
@@ -21,25 +23,27 @@ function Publish-GitHubModule {
         [Parameter(Mandatory)][string]$Path,
         [Parameter(Mandatory)][string]$Token,
         [Parameter(Mandatory)][string]$RepoUri,
-        [Parameter()][string]$TempNugetPath = "$env:SystemDrive\temp\nuget\publish"
+        [Parameter()][string]$TempNugetPath = "$env:SystemDrive\temp\nuget\publish",
+        [Parameter()][string]$GprVersion = '0.1.294'
     )
-    if (!(Get-Module -ListAvailable -Name PowerShellGet | Where-Object { $_.Version.Major -ge 3 })) {
-        Install-Module -Name PowerShellGet -AllowPrerelease -Force
-    }
+    Initialize-StrapperPSResourceGet
     $targetModule = Get-Module $Path -ListAvailable
     if(!$targetModule) {
-        Write-Error -Message "Failed to locate a module with the path '$targetModule'. Please pass a path to a .psd1 and try again."
+        Write-Error -Message "Failed to locate a module with the path '$Path'. Please pass a path to a .psd1 and try again."
         return
     }
     if(!(Test-Path -Path $TempNugetPath)) {
         New-Item -Path $TempNugetPath -ItemType Directory
     }
     Register-PSResourceRepository -Name TempNuget -Uri $TempNugetPath
-    Publish-PSResource -Path $targetModule.ModuleBase -Repository TempNuget
-    if(!((dotnet tool list --global) | Select-String "^gpr.*gpr.*$")) {
-        dotnet tool install --global gpr
+    try {
+        Publish-PSResource -Path $targetModule.ModuleBase -Repository TempNuget
+        if(!((dotnet tool list --global) | Select-String "^gpr.*gpr.*$")) {
+            dotnet tool install --global gpr --version $GprVersion
+        }
+        gpr push -k $Token "$TempNugetPath\$($targetModule.Name).$($targetModule.Version).nupkg" -r $RepoUri
+    } finally {
+        Unregister-PSResourceRepository -Name TempNuget
     }
-    gpr push -k $Token "$TempNugetPath\$($targetModule.Name).$($targetModule.Version).nupkg" -r $RepoUri
-    Unregister-PSResourceRepository -Name TempNuget
 }
 

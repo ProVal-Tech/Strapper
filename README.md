@@ -21,15 +21,34 @@ Install from the PS Gallery
 Install-Module -Name Strapper -Force
 ```
 
-### Alternative Install (Requires [Module Builder](https://github.com/PoshCode/ModuleBuilder))
+To install one exact version, which is what automation should do:
+
+```powershell
+Install-Module -Name Strapper -RequiredVersion 1.8.0 -Force
+```
+
+### Build from source (Requires [Module Builder](https://github.com/PoshCode/ModuleBuilder))
 
 ```powershell
 git clone "https://github.com/ProVal-Tech/Strapper"
 Push-Location -Path "./Strapper"
-Remove-Item -Path ./Output -Recurse -Force -ErrorAction SilentlyContinue
-$buildLocation = Build-Module -SourcePath ./Strapper -PassThru
-Copy-Item -Path ./Strapper/Libraries -Destination $buildLocation.ModuleBase -Recurse
+./build.ps1
 ```
+
+`build.ps1` restores the pinned SQLite libraries from nuget.org, checking each package against a recorded SHA-256 hash, builds the module into `./Output/Strapper/<version>`, and writes a file catalog. Pass `-CertificateThumbprint` to sign a release. The SQLite binaries are not committed to this repository.
+
+Run the tests against the build with `Invoke-Pester`.
+
+## Where Strapper keeps its data
+
+The Strapper database is never stored in the module directory. `$StrapperSession.DBPath` shows the location in use.
+
+| Session                | Database directory        | Who can write             |
+| ---------------------- | ------------------------- | ------------------------- |
+| Elevated (Windows)     | `%ProgramData%\Strapper`  | SYSTEM and Administrators |
+| Not elevated (Windows) | `%LOCALAPPDATA%\Strapper` | The current user          |
+
+Strapper does not change permissions on its module directory. If you are upgrading from 1.7.2.x, read [SECURITY.md](./SECURITY.md).
 
 ## Usage
 

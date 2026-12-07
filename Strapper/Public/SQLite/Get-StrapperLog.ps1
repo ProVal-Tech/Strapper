@@ -37,38 +37,45 @@ function Get-StrapperLog {
     # Casting here instead of in the parameter because PowerShell modules don't support the export of classes/enums.
     [StrapperLogLevel]$MinimumLevel = [StrapperLogLevel]$MinimumLevel
     [System.Data.SQLite.SQLiteConnection]$sqliteConnection = New-SQLiteConnection -DataSource $DataSource -Open
-    if (!(Get-SQLiteTable -Name $TableName -Connection $sqliteConnection)) {
-        Write-Error -Message "No log table with the name '$TableName' was found in the database '$DataSource'" -ErrorAction Stop
-    }
-    $sqliteCommand = $sqliteConnection.CreateCommand()
-    $sqliteCommand.CommandText = "SELECT * FROM '$TableName' WHERE Level >= $($MinimumLevel.value__)"
-    Write-Verbose -Message "CommandText: $($sqliteCommand.CommandText)"
-    $dataReader = $sqliteCommand.ExecuteReader()
-    if (!($dataReader.HasRows)) {
-        Write-Warning -Message "No entries found in '$TableName'."
-        return
-    }
-    $logList = [System.Collections.Generic.List[StrapperLog]]::new()
+    $sqliteCommand = $null
+    $dataReader = $null
+    # Everything after the connection is opened is inside this block, so the database file is released on every
+    # path out of the function: a missing table, an empty table, a read error, or success.
     try {
-        while ($dataReader.Read()) {
-            Write-Verbose -Message "Id = $($dataReader.GetInt32(0))"
-            Write-Verbose -Message "Level = $($dataReader.GetInt32(1))"
-            Write-Verbose -Message "Message = $($dataReader.GetString(2))"
-            Write-Verbose -Message "Timestamp = $($dataReader.GetDateTime(3))"
-            $logList.Add(
-                [StrapperLog]@{
-                    Id = $dataReader.GetInt32(0)
-                    Level = $dataReader.GetInt32(1)
-                    Message = $dataReader.GetString(2)
-                    Timestamp = $dataReader.GetDateTime(3)
-                }
-            )
+        if (!(Get-SQLiteTable -Name $TableName -Connection $sqliteConnection)) {
+            Write-Error -Message "No log table with the name '$TableName' was found in the database '$DataSource'" -ErrorAction Stop
         }
-        $logList
-    } catch {
-        Write-Error -Message "An error occurred while attempting to query SQL: $($_.Exception)"
+        $sqliteCommand = $sqliteConnection.CreateCommand()
+        $sqliteCommand.CommandText = "SELECT * FROM '$TableName' WHERE Level >= $($MinimumLevel.value__)"
+        Write-Verbose -Message "CommandText: $($sqliteCommand.CommandText)"
+        $dataReader = $sqliteCommand.ExecuteReader()
+        if (!($dataReader.HasRows)) {
+            Write-Warning -Message "No entries found in '$TableName'."
+            return
+        }
+        $logList = [System.Collections.Generic.List[StrapperLog]]::new()
+        try {
+            while ($dataReader.Read()) {
+                Write-Verbose -Message "Id = $($dataReader.GetInt32(0))"
+                Write-Verbose -Message "Level = $($dataReader.GetInt32(1))"
+                Write-Verbose -Message "Message = $($dataReader.GetString(2))"
+                Write-Verbose -Message "Timestamp = $($dataReader.GetDateTime(3))"
+                $logList.Add(
+                    [StrapperLog]@{
+                        Id = $dataReader.GetInt32(0)
+                        Level = $dataReader.GetInt32(1)
+                        Message = $dataReader.GetString(2)
+                        Timestamp = $dataReader.GetDateTime(3)
+                    }
+                )
+            }
+            $logList
+        } catch {
+            Write-Error -Message "An error occurred while attempting to query SQL: $($_.Exception)"
+        }
     } finally {
-        $dataReader.Dispose()
+        if ($dataReader) { $dataReader.Dispose() }
+        if ($sqliteCommand) { $sqliteCommand.Dispose() }
         $sqliteConnection.Dispose()
     }
 }

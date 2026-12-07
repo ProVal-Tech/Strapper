@@ -44,7 +44,12 @@ function New-SQLiteLogTable {
             PRIMARY KEY("id" AUTOINCREMENT)
         );
 "@
-        $rowsAffected = $createCommand.ExecuteNonQuery()
+        try {
+            $rowsAffected = $createCommand.ExecuteNonQuery()
+        } finally {
+            # A command that is not disposed keeps the database file open after its connection is closed.
+            $createCommand.Dispose()
+        }
         Write-Verbose -Message "Affected row count: $rowsAffected"
         $targetTable = Get-SQLiteTable -Name $Name -Connection $Connection
         if (!$targetTable) {

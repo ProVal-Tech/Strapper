@@ -27,7 +27,7 @@ Downloads a file from a URI.
 Installs or updates the Chocolatey package manager.
 
 ### [Install-GitHubModule](./docs/Install-GitHubModule.md)
-Install a PowerShell module from a GitHub repository via PowerShellGet v3.
+Install a PowerShell module from a GitHub repository via Microsoft.PowerShell.PSResourceGet.
 
 ### [Invoke-Script](./docs/Invoke-Script.md)
 Run a PowerShell script from a local or remote path.
@@ -45,10 +45,10 @@ Removes a registry property value for existing user registry hives.
 Sets a Windows registry property value.
 
 ### [Set-StrapperDatabasePermission](./docs/Set-StrapperDatabasePermissions.md)
-Grants modify permissions to the BUILTIN Users group for the Strapper module directory and any existing database files.
+Deprecated. Does nothing and will be removed in a future version.
 
 ### [Set-StrapperEnviornment](./docs/Set-StrapperEnviornment.md)
-Removes error and data files from the current working path and writes initialization information to the log.
+Removes the error file from the current working path and writes initialization information to the log.
 
 ### [Set-UserRegistryKeyProperty](./docs/Set-UserRegistryKeyProperty.md)
 Creates or updates a registry property value for existing user registry hives.

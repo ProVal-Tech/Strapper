@@ -1,9 +1,16 @@
 function Set-StrapperDatabasePermissions {
     <#
     .SYNOPSIS
-        Grants modify permissions to the BUILTIN Users group for the Strapper module directory and database files.
+        Deprecated. Does nothing and will be removed in a future version.
     .DESCRIPTION
-        Resolves SQLite journal file creation failures for non-admin users by ensuring the BUILTIN Users group has modify access to the module root directory and any existing database files.
+        Versions 1.7.2.0 through 1.7.2.3 used this function to grant the BUILTIN Users group modify access to the
+        Strapper module directory. That allowed any user to change code that is later run as SYSTEM.
+
+        The Strapper database no longer lives in the module directory, so no permission change is needed.
+        Elevated sessions use a directory only SYSTEM and Administrators can write to, and every other session uses
+        a directory in that user's own profile. See $StrapperSession.DBPath for the location in use.
+
+        The function is kept so that scripts that still call it do not fail.
     .EXAMPLE
         PS C:\> Set-StrapperDatabasePermissions
     #>
@@ -11,81 +18,5 @@ function Set-StrapperDatabasePermissions {
     [OutputType([System.Void])]
     param ()
 
-    #region variables
-    $moduleRoot = $PSScriptRoot
-    $failureCount = 0
-    #endregion
-
-    #region functions
-    function Set-FileSystemPermission {
-        <#
-        .SYNOPSIS
-            Sets file system access control list permissions.
-        .DESCRIPTION
-            Adds a modify permission rule for the BUILTIN Users group to a specified file or directory path.
-        #>
-        [CmdletBinding()]
-        [OutputType([System.Boolean])]
-        param (
-            [Parameter(Mandatory = $true)]
-            [string]$Path,
-
-            [Parameter(Mandatory = $true)]
-            [string]$ItemType
-        )
-
-        try {
-            $acl = Get-Acl -Path $Path -ErrorAction Stop
-
-            $inheritanceFlags = [System.Security.AccessControl.InheritanceFlags]::None
-            if ($ItemType -eq 'Directory') {
-                $inheritanceFlags = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
-            }
-
-            $propagationFlags = [System.Security.AccessControl.PropagationFlags]::None
-            $ruleArguments = @('BUILTIN\Users', 'Modify', $inheritanceFlags, $propagationFlags, 'Allow')
-            $rule = New-Object -TypeName System.Security.AccessControl.FileSystemAccessRule -ArgumentList $ruleArguments
-
-            $existingRule = $acl.Access | Where-Object -FilterScript { $_.IdentityReference -match 'BUILTIN\\Users' -and $_.FileSystemRights -match 'Modify' }
-
-            if ($null -eq $existingRule) {
-                $acl.AddAccessRule($rule)
-                Set-Acl -Path $Path -AclObject $acl -ErrorAction Stop
-            }
-
-            return $true
-        } catch {
-            return $false
-        }
-    }
-    #endregion
-
-    #region main
-    if (-not (Test-Path -Path $moduleRoot)) {
-        return
-    }
-
-    $directories = @(Get-Item -Path $moduleRoot -ErrorAction SilentlyContinue)
-    $directories += Get-ChildItem -Path $moduleRoot -Directory -Recurse -ErrorAction SilentlyContinue
-
-    foreach ($dir in $directories) {
-        $result = Set-FileSystemPermission -Path $dir.FullName -ItemType 'Directory'
-        if (-not $result) {
-            $failureCount++
-        }
-    }
-
-    $files = Get-ChildItem -Path $moduleRoot -Filter '*.db*' -Recurse -File -ErrorAction SilentlyContinue
-
-    foreach ($file in $files) {
-        $result = Set-FileSystemPermission -Path $file.FullName -ItemType 'File'
-        if (-not $result) {
-            $failureCount++
-        }
-    }
-
-    if ($failureCount -gt 0) {
-        Write-Log -Text ('Encountered {0} errors during permission remediation.' -f $failureCount) -Level Warning
-    }
-    #endregion
+    Write-Warning -Message 'Set-StrapperDatabasePermissions is deprecated and no longer changes any permissions. Remove the call from your script.'
 }

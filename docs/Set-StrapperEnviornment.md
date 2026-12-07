@@ -2,13 +2,13 @@
 
 ### Overview
 
-Grants modify permissions to the BUILTIN Users group for the Strapper module directory and database files to resolve SQLite journaling issues. It also removes error and data files from the current working path and writes initialization information to the log.
+Removes the error file from the current working path and writes initialization information to the log.
+
+This function does not change any file system permissions. Versions 1.7.2.0 through 1.7.2.3 granted the BUILTIN Users group modify access to the Strapper module directory from here; that behaviour has been removed. See [SECURITY.md](../SECURITY.md).
 
 ### Requirements
 
 - PowerShell v5
-- Windows OS
-- Administrator privileges (required to successfully modify permissions, though the function will safely skip and log if run as a standard user)
 
 ### Usage
 
