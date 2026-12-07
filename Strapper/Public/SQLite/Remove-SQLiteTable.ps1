@@ -18,10 +18,14 @@ function Remove-SQLiteTable {
         [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9\-_]+$')][string]$Name,
         [Parameter(Mandatory)][System.Data.SQLite.SQLiteConnection]$Connection
     )
-    $Connection.CreateCommand()
     $dropCommand = $Connection.CreateCommand()
-    $dropCommand.CommandText = "DROP TABLE IF EXISTS '$Name';"
-    $rowsAffected = $dropCommand.ExecuteNonQuery()
+    try {
+        $dropCommand.CommandText = "DROP TABLE IF EXISTS '$Name';"
+        $rowsAffected = $dropCommand.ExecuteNonQuery()
+    } finally {
+        # A command that is not disposed keeps the database file open after its connection is closed.
+        $dropCommand.Dispose()
+    }
     Write-Verbose -Message "Affected row count: $rowsAffected"
     return $rowsAffected
 }

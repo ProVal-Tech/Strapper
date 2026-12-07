@@ -7,3 +7,6 @@ Build-Strapper.ps1
 Strapper.psm1
 Output/*
 *-log.txt
+# SQLite binaries are restored by tools/Restore-SQLite.ps1, never committed.
+Strapper/Libraries/
+*-error.txt

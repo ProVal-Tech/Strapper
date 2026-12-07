@@ -1,10 +1,11 @@
 function Set-StrapperEnvironment {
     <#
     .SYNOPSIS
-        Sets module permissions, removes error and data files from the current working path, and writes initialization information to the log.
+        Removes the error file from the current working path and writes initialization information to the log.
     .DESCRIPTION
-        Grants modify permissions to the BUILTIN Users group for the Strapper module directory and database files to resolve SQLite journaling issues.
-        Removes existing error and data files from the current working path and writes initialization information to the log.
+        Removes the existing error file from the current working path and writes initialization information to the log.
+
+        This function does not change any file system permissions.
     .EXAMPLE
         PS C:\> Set-StrapperEnvironment
     #>
@@ -13,8 +14,6 @@ function Set-StrapperEnvironment {
     param ()
 
     #region main
-    Set-StrapperDatabasePermissions -ErrorAction SilentlyContinue
-
     Remove-Item -Path $StrapperSession.ErrorPath -Force -ErrorAction SilentlyContinue
     Write-Log -Text $StrapperSession.ScriptTitle -Level Debug
     Write-Log -Text ('System: {0}' -f [Environment]::MachineName) -Level Debug

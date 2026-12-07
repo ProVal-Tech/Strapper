@@ -48,10 +48,15 @@ function Write-StoredObject {
         }
     }
     end {
-        $sqliteTransaction.Commit()
-        Write-Verbose -Message "Rows affected: $rowsAffected"
-        $sqliteTransaction.Dispose()
-        $sqliteConnection.Dispose()
+        try {
+            $sqliteTransaction.Commit()
+            Write-Verbose -Message "Rows affected: $rowsAffected"
+        } finally {
+            # The command is disposed before the connection so that the database file is released.
+            $sqliteTransaction.Dispose()
+            $sqliteCommand.Dispose()
+            $sqliteConnection.Dispose()
+        }
     }
 }
 

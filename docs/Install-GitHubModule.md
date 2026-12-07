@@ -1,13 +1,15 @@
 ## Install-GitHubModule
 ### Overview
-Install a PowerShell module from a GitHub repository via PowerShellGet v3.
+Install a PowerShell module from a GitHub repository via Microsoft.PowerShell.PSResourceGet.
 
 This script requires a separate Azure function that returns a GitHub Personal Access Token based on two Base64 encoded scripts passed to it.
 
+The function key is sent in the `x-functions-key` request header, not in the URL. Neither the key nor the token is written to the debug stream.
+
 ### Requirements
 - PowerShell v5
-- PowerShellGet v3 (will be installed if not present)
-- Azure Function
+- Microsoft.PowerShell.PSResourceGet (one fixed version will be installed if the `*-PSResource` commands are not present)
+- Azure Function, reachable over https
 
 ### Usage
 ```powershell
@@ -28,6 +30,7 @@ Import-Module -Name MyGithubModule
 | `GithubPackageUri`          | True     |         | String | The URI to the Github Nuget package repository.                  |
 | `AzureGithubPATUri`         | True     |         | String | The URI to the Azure function that will return the PAT.          |
 | `AzureGithubPATFunctionKey` | True     |         | String | The function key for the Azure function.                         |
+| `Version`                   | False    |         | String | The exact version to install. If omitted, the newest is used.    |
 
 ### Output
 No output.

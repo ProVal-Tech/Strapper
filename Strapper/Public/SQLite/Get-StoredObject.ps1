@@ -23,45 +23,51 @@ function Get-StoredObject {
         [Parameter()][string]$DataSource = $StrapperSession.DBPath,
         [Parameter()][switch]$IncludeMetadata
     )
-    [System.Data.SQLite.SQLiteConnection]$sqliteConnection = New-SQLiteConnection -DataSource $DataSource -Open
     if (!$TableName) {
         $TableName = 'data'
     }
     [System.Data.SQLite.SQLiteConnection]$sqliteConnection = New-SQLiteConnection -DataSource $DataSource -Open
-    if (!(Get-SQLiteTable -Name $TableName -Connection $sqliteConnection)) {
-        Write-Error -Message "No log table with the name '$TableName' was found in the database '$DataSource'" -ErrorAction Stop
-    }
-    $sqliteCommand = $sqliteConnection.CreateCommand()
-    $sqliteCommand.CommandText = "SELECT * FROM '$TableName'"
-    Write-Verbose -Message "CommandText: $($sqliteCommand.CommandText)"
-    $dataReader = $sqliteCommand.ExecuteReader()
-    if (!($dataReader.HasRows)) {
-        Write-Warning -Message "No entries found in '$TableName'."
-        return
-    }
-    $objectList = [System.Collections.Generic.List[pscustomobject]]::new()
+    $sqliteCommand = $null
+    $dataReader = $null
+    # Everything after the connection is opened is inside this block, so the database file is released on every
+    # path out of the function: a missing table, an empty table, a read error, or success.
     try {
-        while ($dataReader.Read()) {
-            $returnObject = $dataReader.GetString(1) | ConvertFrom-Json
-            if($IncludeMetadata) {
-                Write-Verbose -Message "Adding metadata to the return object."
-                $metadata = [PSCustomObject]@{
-                    Id = $dataReader.GetInt32(0)
-                    Timestamp = $dataReader.GetDateTime(2)
-                    TableName = $dataReader.GetTableName(0)
-                }
-                Write-Verbose -Message "Id = $($metadata.Id)"
-                Write-Verbose -Message "Timestamp = $($metadata.Timestamp)"
-                Write-Verbose -Message "TableName = $($metadata.TableName)"
-                $returnObject | Add-Member -MemberType NoteProperty -Name Metadata -Value $metadata
-            }
-            $objectList.Add($returnObject)
+        if (!(Get-SQLiteTable -Name $TableName -Connection $sqliteConnection)) {
+            Write-Error -Message "No log table with the name '$TableName' was found in the database '$DataSource'" -ErrorAction Stop
         }
-        $objectList
-    } catch {
-        Write-Error -Message "An error occurred while attempting to query SQL: $($_.Exception)"
+        $sqliteCommand = $sqliteConnection.CreateCommand()
+        $sqliteCommand.CommandText = "SELECT * FROM '$TableName'"
+        Write-Verbose -Message "CommandText: $($sqliteCommand.CommandText)"
+        $dataReader = $sqliteCommand.ExecuteReader()
+        if (!($dataReader.HasRows)) {
+            Write-Warning -Message "No entries found in '$TableName'."
+            return
+        }
+        $objectList = [System.Collections.Generic.List[pscustomobject]]::new()
+        try {
+            while ($dataReader.Read()) {
+                $returnObject = $dataReader.GetString(1) | ConvertFrom-Json
+                if($IncludeMetadata) {
+                    Write-Verbose -Message "Adding metadata to the return object."
+                    $metadata = [PSCustomObject]@{
+                        Id = $dataReader.GetInt32(0)
+                        Timestamp = $dataReader.GetDateTime(2)
+                        TableName = $dataReader.GetTableName(0)
+                    }
+                    Write-Verbose -Message "Id = $($metadata.Id)"
+                    Write-Verbose -Message "Timestamp = $($metadata.Timestamp)"
+                    Write-Verbose -Message "TableName = $($metadata.TableName)"
+                    $returnObject | Add-Member -MemberType NoteProperty -Name Metadata -Value $metadata
+                }
+                $objectList.Add($returnObject)
+            }
+            $objectList
+        } catch {
+            Write-Error -Message "An error occurred while attempting to query SQL: $($_.Exception)"
+        }
     } finally {
-        $dataReader.Dispose()
+        if ($dataReader) { $dataReader.Dispose() }
+        if ($sqliteCommand) { $sqliteCommand.Dispose() }
         $sqliteConnection.Dispose()
     }
 }

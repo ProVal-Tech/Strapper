@@ -4,7 +4,7 @@
     RootModule = 'Strapper.psm1'
 
     # Version number of this module.
-    ModuleVersion = '1.7.2.3'
+    ModuleVersion = '1.8.0'
 
     # ID used to uniquely identify this module
     GUID = '6fe5cf06-7b4f-4695-b022-1ca2feb0341f'
@@ -23,6 +23,10 @@
 
     # Minimum version of the PowerShell engine required by this module
     PowerShellVersion = '5.0'
+
+    # Minimum version of Microsoft .NET Framework required by this module. This prerequisite is valid for the PowerShell Desktop edition only.
+    # The bundled System.Data.SQLite provider targets .NET Standard 2.0.
+    DotNetFrameworkVersion = '4.7.2'
 
     RequiredAssemblies = @(
         './Libraries/SQLite/System.Data.SQLite.dll'
@@ -57,7 +61,7 @@ PrivateData = @{
         IconUri = 'https://raw.githubusercontent.com/ProVal-Tech/Strapper/main/res/img/strapper.png'
 
         # ReleaseNotes of this module
-        ReleaseNotes = 'Added Set-StrapperDatabasePermissions to resolve SQLite journaling issues for non-admin users.'
+        ReleaseNotes = 'Security release. The Strapper database moved out of the module directory and the module no longer grants any file system permissions. Fixes a local privilege escalation in 1.7.2.0 - 1.7.2.3. See https://github.com/ProVal-Tech/Strapper/blob/main/SECURITY.md'
 
         # Prerelease string of this module
         Prerelease = ''
